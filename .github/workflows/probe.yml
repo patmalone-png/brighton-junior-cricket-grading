@@ -1,0 +1,28 @@
+name: Play Cricket navigation proof of concept
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser and dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Test Play Cricket navigation
+        run: python probe.py
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-navigation-report
+          path: output/
+          retention-days: 7
+          if-no-files-found: warn
