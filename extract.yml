@@ -1,0 +1,36 @@
+name: Test PlayHQ match extraction
+on:
+  workflow_dispatch:
+    inputs:
+      match_url:
+        description: Public PlayHQ Game Centre URL
+        required: true
+        type: string
+        default: https://www.playhq.com/cricket-australia/org/south-east-cricket-association/seca-juniors-summer-202627/u12-b-north/game-centre/e5ef049a
+permissions:
+  contents: read
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Capture public match
+        env:
+          MATCH_URL: ${{ inputs.match_url }}
+        run: python run_github.py --url "$MATCH_URL"
+      - name: Upload private diagnostic artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playhq-extraction-diagnostic
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
