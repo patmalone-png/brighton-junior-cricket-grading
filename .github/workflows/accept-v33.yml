@@ -1,0 +1,28 @@
+name: Play Cricket V3.3 one-over DOM acceptance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Test one-over DOM recognition
+        run: python acceptance_v33.py
+      - name: Upload acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v33-acceptance
+          path: output/v33_acceptance.json
+          if-no-files-found: warn
+          retention-days: 7
