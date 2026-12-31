@@ -65,9 +65,9 @@ def compare(sections,tables):
    raw=row[i].strip() if row and i is not None and i<len(row) else None
    values[metric]=raw
    try:
-    published=int(raw) if metric!='overs' else raw
+    published=int(raw) if metric!='overs' and raw is not None else raw
     differences[metric]=(g['credited']-(int(raw.split('.')[0])*6+int(raw.split('.')[1]))) if metric=='overs' else calculated[metric]-published
-   except (ValueError,AttributeError,IndexError):differences[metric]=None
+   except (ValueError,TypeError,AttributeError,IndexError):differences[metric]=None
   comparisons.append({'identity_match':'PROVISIONAL' if row else 'AMBIGUOUS','calculated':calculated,'published':values,'differences':differences,'attempts':g['attempts'],'genuine_legal':g['legal'],'credited':g['credited'],'unknown':g['unknown']})
  return {'bowlers':len(groups),'column_headers':headers,'comparisons':comparisons,'fully_verified':False,'match_accepted':False}
 def main():
