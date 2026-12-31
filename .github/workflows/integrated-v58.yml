@@ -1,0 +1,26 @@
+name: Play Cricket V5.8 integrated reconciliation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - run: python test_v58.py
+      - run: python integrated_v58.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v58-report
+          path: output/v58_report.json
+          retention-days: 7
+          if-no-files-found: warn
