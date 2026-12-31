@@ -1,0 +1,30 @@
+name: Play Cricket V4.3 multi-player wicket attribution
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run regression tests
+        run: python test_parser_v43.py
+      - name: Test live match
+        run: python extract_v43.py
+      - name: Upload privacy-safe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v43-report
+          path: output/v43_report.json
+          if-no-files-found: warn
+          retention-days: 7
