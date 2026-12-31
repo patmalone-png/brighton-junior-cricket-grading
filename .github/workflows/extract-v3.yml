@@ -1,0 +1,28 @@
+name: Play Cricket V3 delivery extraction diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test-extraction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Test match extraction
+        run: python extract_match.py
+      - name: Upload safe diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v3-diagnostic
+          path: output/v3_public_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 7
