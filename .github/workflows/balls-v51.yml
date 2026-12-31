@@ -1,0 +1,30 @@
+name: Play Cricket V5.1 balls-faced reconciliation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run regression tests
+        run: python test_v51.py
+      - name: Compare live balls faced
+        run: python balls_v51.py
+      - name: Upload anonymised report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v51-report
+          path: output/v51_report.json
+          retention-days: 7
+          if-no-files-found: warn
