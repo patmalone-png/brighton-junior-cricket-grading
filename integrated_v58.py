@@ -3,6 +3,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from bowling_v57 import compare as bowling_compare,key
 from batting_v58 import batting_compare
+from rules_v510 import assess_end
+from source_v510 import match_id,extract_summary
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -15,7 +17,7 @@ def main():
    tables=page.evaluate('''() => [...document.querySelectorAll('table')].map(t=>[...t.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim())))''') if s==200 else []
    duck_names=page.evaluate('''() => {const t=document.querySelector('table');return t?[...t.querySelectorAll('tr')].slice(1).map(tr=>{const c=[...tr.querySelectorAll('th,td')];return c.length>3 && !(c[2].innerText||'').trim() && c[2].querySelector('svg') && /^\\d+$/.test((c[3].innerText||'').trim())?(c[0].innerText||'').trim():null}).filter(Boolean):[]}''') if s==200 else []
   finally:browser.close()
- report={'version':'5.9','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
+ report={'version':'5.10','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
  if report['status']!='ACCESS_FAILED':
   bowling=bowling_compare(sections,tables);batting=batting_compare(sections,tables,{key(n) for n in duck_names})
   bowling_ok=bool(bowling['comparisons']) and all(all(v==0 for v in x['differences'].values()) and x['unknown']==0 for x in bowling['comparisons'])
@@ -29,6 +31,18 @@ def main():
   report['gates']['extras_total']=False
   report['gates']['wickets_total']=False
   report['blocking_gaps']=['Published innings total, extras and wickets not independently extracted','Stable player IDs and innings identity not independently verified']
- report['privacy']='No player names or raw delivery text exported.' 
+ if report['status']!='ACCESS_FAILED':
+  audit=report['innings_audit'];source=extract_summary(' '.join(' '.join(row) for table in tables for row in table))
+  audit['published_innings_total']=source['published_total']
+  audit['published_wickets']=source['published_wickets']
+  audit['source_match_and_innings_ids']={'match_id':match_id(URL),'innings_id':None}
+  audit['source_total_match']=source['published_total']==audit['calculated']['calculated_innings_total'] if source['published_total'] is not None else None
+  # Wickets include run-outs and other non-bowler dismissals; do not infer them from bowler wickets.
+  audit['completion_assessment']=assess_end(sum(x['credited'] for x in bc),audit['calculated']['bowler_wickets'],audit['calculated']['calculated_innings_total'])
+  report['gates']['extras_total']=bool(audit['source_total_match']) and False # source extras breakdown still unverified
+  report['gates']['innings_identity']=False
+  report['gates']['wickets_total']=False
+  report['gates']['stable_player_ids']=False
+ report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
