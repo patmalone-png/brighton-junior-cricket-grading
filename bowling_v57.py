@@ -51,7 +51,7 @@ def compare(sections,tables):
  comparisons=[]
  for k,g in groups.items():
   matches=official.get(k,[]);row=matches[0] if len(matches)==1 else None
-  runs=g['batted']+g['byes']+g['leg_byes']+g['wides']+g['no_balls']
+  runs=g['batted']+g['wides']+g['no_balls']
   calc={'overs':f"{g['credited']//6}.{g['credited']%6}",'maidens':g['maidens'],'runs_conceded':runs,'batted_runs':g['batted'],'wickets':g['wickets'],'wides':g['wides'],'no_balls':g['no_balls']}
   positions={'overs':2,'maidens':3,'runs_conceded':4,'wickets':5,'wides':7,'no_balls':8}
   published={};differences={}
