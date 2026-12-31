@@ -1,13 +1,13 @@
-# Brighton Play Cricket V4.8
+# Brighton Play Cricket Version 5.0
 
-Implements the user-confirmed Play Cricket convention: a run-out with no runs stated is a legal dot ball; explicit runs on a run-out are credited to the striker. Also interprets the duck icon as zero in batting scorecards.
+Integrates row-aware duck SVG recognition into provisional batting-run reconciliation. A blank runs cell containing SVG is interpreted as zero only if the player batted. Empty did-not-bat cells remain unknown. This match-specific SVG heuristic is provisional until the icon's actual identity is verified.
 
-Install into your existing GitHub repository:
-1. Upload `reconcile_v48.py` and `test_v48.py` to the root.
+## Installation
+1. Upload `reconcile_v50.py` and `test_v50.py` to your existing repository root.
 2. Keep existing `requirements.txt` with Playwright.
-3. Create `.github/workflows/reconcile-v48.yml` and paste the supplied workflow.
+3. Create `.github/workflows/reconcile-v50.yml` and paste the supplied workflow.
 4. Commit to `main`.
-5. In Actions run **Play Cricket V4.8 batting reconciliation**.
-6. Download `playcricket-v48-report` and inspect `v48_report.json`.
+5. In Actions run **Play Cricket V5.0 batting reconciliation**.
+6. Download `playcricket-v50-report` and share `v50_report.json`.
 
-This is a provisional batting-runs comparison, not full match acceptance. Name matching uses initial and surname; innings, balls faced, bowling figures and stable player IDs remain unverified. Public reports exclude names. The zero-run run-out rule applies only when no wide, no-ball or other scoring is stated.
+The report shows anonymised calculated-versus-published batting-run comparisons. Initial/surname matches remain provisional. Balls faced, bowling, innings boundaries, player IDs and full match acceptance are not yet verified.
