@@ -1,0 +1,43 @@
+name: Play Cricket V4.6 numerical reconciliation diagnostic
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Select A identity, B scorecard, C batting comparison, D acceptance
+        required: true
+        type: choice
+        options:
+          - A
+          - B
+          - C
+          - D
+        default: A
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Offline regression
+        run: python test_v46.py
+      - name: Live stage
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: python reconcile_v46.py --stage "$STAGE"
+      - name: Upload diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v46-report
+          path: output/v46_stage_*.json
+          retention-days: 7
+          if-no-files-found: warn
