@@ -1,0 +1,30 @@
+name: Play Cricket V5.5 junior over completion
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Offline regression
+        run: python test_v55.py
+      - name: Live integrity check
+        run: python integrity_v55.py
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v55-report
+          path: output/v55_report.json
+          retention-days: 7
+          if-no-files-found: warn
