@@ -1,0 +1,43 @@
+name: Play Cricket V4.5 staged reconciliation
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Select validation stage
+        required: true
+        type: choice
+        options:
+          - A
+          - B
+          - C
+          - D
+        default: A
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Test parser
+        run: python test_v45.py
+      - name: Run stage
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: python reconcile_v45.py --stage "$STAGE"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v45-report
+          path: output/v45_stage_*.json
+          retention-days: 7
+          if-no-files-found: warn
