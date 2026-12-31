@@ -47,13 +47,13 @@ def compare(sections,tables):
  # Fixed verified display order: Bowling, O, M, R, W, Econ, Wd, NB.
  official=defaultdict(list)
  for row in table[1:]:
-  if len(row)>=8:official[key(row[0])].append(row)
+  if len(row)>=9:official[key(row[0])].append(row)
  comparisons=[]
  for k,g in groups.items():
   matches=official.get(k,[]);row=matches[0] if len(matches)==1 else None
   runs=g['batted']+g['byes']+g['leg_byes']+g['wides']+g['no_balls']
   calc={'overs':f"{g['credited']//6}.{g['credited']%6}",'maidens':g['maidens'],'runs_conceded':runs,'batted_runs':g['batted'],'wickets':g['wickets'],'wides':g['wides'],'no_balls':g['no_balls']}
-  positions={'overs':1,'maidens':2,'runs_conceded':3,'wickets':4,'wides':6,'no_balls':7}
+  positions={'overs':2,'maidens':3,'runs_conceded':4,'wickets':5,'wides':7,'no_balls':8}
   published={};differences={}
   for field,i in positions.items():
    raw=row[i] if row else None;published[field]=raw
