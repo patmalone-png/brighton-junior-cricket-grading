@@ -15,11 +15,20 @@ def main():
    tables=page.evaluate('''() => [...document.querySelectorAll('table')].map(t=>[...t.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim())))''') if s==200 else []
    duck_names=page.evaluate('''() => {const t=document.querySelector('table');return t?[...t.querySelectorAll('tr')].slice(1).map(tr=>{const c=[...tr.querySelectorAll('th,td')];return c.length>3 && !(c[2].innerText||'').trim() && c[2].querySelector('svg') && /^\\d+$/.test((c[3].innerText||'').trim())?(c[0].innerText||'').trim():null}).filter(Boolean):[]}''') if s==200 else []
   finally:browser.close()
- report={'version':'5.8.1','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
+ report={'version':'5.9','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
  if report['status']!='ACCESS_FAILED':
   bowling=bowling_compare(sections,tables);batting=batting_compare(sections,tables,{key(n) for n in duck_names})
   bowling_ok=bool(bowling['comparisons']) and all(all(v==0 for v in x['differences'].values()) and x['unknown']==0 for x in bowling['comparisons'])
   report.update({'delivery_attempts':sum(map(len,sections)),'bowling':bowling,'batting':batting,'gates':{'bowling_numerical':bowling_ok,'batting_numerical':batting['runs_reconciled'] and batting['balls_reconciled'],'innings_identity':False,'stable_player_ids':False,'extras_total':False,'wickets_total':False},'blocking_gaps':['Verified innings and player IDs','Published extras and innings-total extraction','Dismissal reconciliation']})
- report['privacy']='No player names or raw delivery text exported.'
+ if report['status']!='ACCESS_FAILED':
+  bc=bowling['comparisons'];ac=batting['comparisons']
+  totals={'batted_runs':sum(x['calculated']['batted_runs'] for x in bc),'runs_conceded':sum(x['calculated']['runs_conceded'] for x in bc),'wides':sum(x['calculated']['wides'] for x in bc),'no_balls':sum(x['calculated']['no_balls'] for x in bc),'byes':sum(x['byes'] for x in bc),'leg_byes':sum(x['leg_byes'] for x in bc),'batting_runs':sum(x['calculated_runs'] for x in ac),'bowler_wickets':sum(x['calculated']['wickets'] for x in bc)}
+  totals['calculated_innings_total']=totals['batting_runs']+totals['wides']+totals['no_balls']+totals['byes']+totals['leg_byes']
+  totals['bowling_bridge']=totals['runs_conceded']+totals['byes']+totals['leg_byes']
+  report['innings_audit']={'calculated':totals,'internal_arithmetic_pass':totals['calculated_innings_total']==totals['bowling_bridge'] and totals['batting_runs']==totals['batted_runs'],'published_innings_total':None,'published_wickets':None,'published_extras':None,'source_match_and_innings_ids':None,'verified_player_ids':None}
+  report['gates']['extras_total']=False
+  report['gates']['wickets_total']=False
+  report['blocking_gaps']=['Published innings total, extras and wickets not independently extracted','Stable player IDs and innings identity not independently verified']
+ report['privacy']='No player names or raw delivery text exported.' 
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
