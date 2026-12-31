@@ -1,0 +1,30 @@
+name: Play Cricket V4.1 expanded delivery classification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run synthetic regression tests
+        run: python test_parser_v41.py
+      - name: Extract and classify live match
+        run: python extract_v41.py
+      - name: Upload privacy-safe diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v41-report
+          path: output/v41_report.json
+          if-no-files-found: warn
+          retention-days: 7
