@@ -1,0 +1,42 @@
+name: Play Cricket V4.4 staged player validation
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: A player attribution; B scorecard structure; C provisional reconciliation
+        required: true
+        type: choice
+        options:
+          - A
+          - B
+          - C
+        default: A
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Run offline regression
+        run: python test_pipeline_v44.py
+      - name: Run selected validation stage
+        env:
+          STAGE: ${{ inputs.stage }}
+        run: python pipeline_v44.py --stage "$STAGE"
+      - name: Upload privacy-safe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playcricket-v44-stage-report
+          path: output/v44_stage_*.json
+          if-no-files-found: warn
+          retention-days: 7
