@@ -49,7 +49,7 @@ def compare(sections,tables):
  # Explicit mapping from scorecard header labels, not positional assumptions.
  def col(*terms):
   for i,h in enumerate(headers):
-   if h.strip().lower() in terms:return i
+   if h.strip().lower() in terms or any(part.strip().lower() in terms for part in h.splitlines()):return i
   return None
  idx={x:col(*opts) for x,opts in {'overs':('o','overs','ov'),'runs':('r','runs'),'wickets':('w','wkts','wickets'),'wides':('wd','wides'),'no_balls':('nb','no balls','no-balls')}.items()}
  official=defaultdict(list)
