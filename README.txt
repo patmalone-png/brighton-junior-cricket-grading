@@ -1,1 +1,1 @@
-V5.19.3 integration overlay. Upload Python files to root; retain existing support modules; install workflow. This reports tab/panel association candidates, not verified innings identities. No grading import.
+V5.19.4 innings selector diagnostic overlay. Upload Python files to repository root, retain existing support modules, add workflow. Reports selector metadata only. REVIEW_REQUIRED until independent verification.

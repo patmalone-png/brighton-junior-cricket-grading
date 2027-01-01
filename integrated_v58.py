@@ -17,6 +17,7 @@ from match_structure_v519 import detect as detect_match_structure
 from source_mapping_v5191 import inspect as inspect_mapping
 from parent_probe_v5192 import summarise as summarise_parents
 from tab_mapping_v5193 import analyse as analyse_tabs
+from selector_probe_v5194 import summarise as summarise_selectors
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -26,6 +27,7 @@ def main():
    r=page.goto(URL+'?tab=ball-by-ball',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);b=r.status if r else None
    sections=page.evaluate('''() => [...document.querySelectorAll('article')].map(a=>[...a.querySelectorAll('ul > li')].map(li=>{const label=[...li.querySelectorAll('span')].map(x=>(x.textContent||'').trim()).find(x=>/^\\d{1,3}[.]\\d{1,2}$/.test(x));return label?{label,text:li.innerText||''}:null}).filter(Boolean)).filter(x=>x.length)''') if b==200 else []
    r=page.goto(URL+'?tab=scorecard',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);s=r.status if r else None
+   selector_evidence=page.evaluate("""() => [...document.querySelectorAll('button,select,option,[role=tab],[role=combobox],[role=option],[aria-selected],[aria-expanded]')].slice(0,100).map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),selected:e.getAttribute('aria-selected'),expanded:e.getAttribute('aria-expanded'),controls:e.getAttribute('aria-controls'),has_innings_word:/innings|1st|2nd|3rd|4th/i.test(e.innerText||''),score_pattern:/\b\d{1,2}\s*\/\s*\d{1,3}\b/.test(e.innerText||'')}))""") if s==200 else []
    tab_evidence=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content],[role=tabpanel]')].map(e=>({tab_content:e.getAttribute('data-tab-content'),id:e.id||null,aria_controls:e.getAttribute('aria-controls'),aria_labelledby:e.getAttribute('aria-labelledby'),tables:e.querySelectorAll('table').length}))""") if s==200 else []
    parent_evidence=page.evaluate("""() => [...document.querySelectorAll('table')].map(t=>{let a=t,p=[],keys=[];for(let i=0;i<6&&a;i++,a=a.parentElement){p.push(a.tagName.toLowerCase());keys.push(...a.getAttributeNames().filter(k=>!k.startsWith('on')))}return {ancestor_tags:p,attribute_names:[...new Set(keys)],score_patterns:((t.parentElement?.innerText||'').match(/\b\d{1,2}\s*\/\s*\d{1,3}\b/g)||[]).length}})""") if s==200 else []
    scorecard_elements=page.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,h4,button,[role=tab],[role=option]')].map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),text:(e.innerText||'').trim().slice(0,150),links:[...e.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))""") if s==200 else []
@@ -76,6 +78,7 @@ def main():
   report['v5191_source_mapping']=inspect_mapping(scorecard_elements)
   report['v5192_parent_structure']=summarise_parents(parent_evidence)
   report['v5193_tab_mapping']=analyse_tabs(tab_evidence)
+  report['v5194_innings_selector']=summarise_selectors(selector_evidence)
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
