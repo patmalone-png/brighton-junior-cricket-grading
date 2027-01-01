@@ -1,0 +1,37 @@
+name: Play Cricket Fieldset Switching Test match structure diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - run: python test_v519.py
+      - run: python test_v5191.py
+      - run: python test_v5192.py
+      - run: python test_v5193.py
+      - run: python test_v5194.py
+      - run: python test_v520.py
+      - run: python test_match_capture_v520.py
+      - run: python test_v5201.py
+      - run: python test_v5202.py
+      - run: python test_v5203.py
+      - run: python test_v5204.py
+      - run: python test_full_match_extractor.py
+      - run: python test_fieldset_probe.py
+      - run: python test_switch_probe.py
+      - run: python integrated_v58.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fieldset-switching-report
+          path: output/v58_report.json
+          if-no-files-found: warn
