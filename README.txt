@@ -1,1 +1,1 @@
-V5.19.1 integration overlay: upload Python files to repository root, retain existing V5.18 support modules, install workflow. This reports source candidates only; no automatic PASS.
+V5.19.2 integration overlay: replace integrated_v58.py and add parent_probe_v5192.py, test_v5192.py. Keep existing support modules. This records privacy-safe parent structure; identity and acceptance remain fail-closed.
