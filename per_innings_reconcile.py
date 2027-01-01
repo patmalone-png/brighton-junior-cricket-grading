@@ -4,7 +4,7 @@ import re
 def reconcile(items):
  out=[]
  for x in items:
-  rows=x.get('rows',[]); total=None; extras=None
+  rows=x.get('rows',[]) or [row for table in x.get('tables',[]) for row in table]; total=None; extras=None
   for row in rows:
    cells=[str(c).strip() for c in row]
    if not cells:continue

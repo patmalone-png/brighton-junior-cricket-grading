@@ -14,7 +14,7 @@ def reconcile(items):
    bowling=bowling_compare(sections,tables)
    bowler_ok=all(all(v==0 for v in x.get('differences',{}).values()) for x in bowling.get('comparisons',[])) and bool(bowling.get('comparisons'))
    bat_ok=bool(batting.get('runs_reconciled')) and bool(batting.get('balls_reconciled'))
-   out.append({'index':item['index'],'attempts':sum(map(len,sections)),'batting_numerical':bat_ok,'bowling_numerical':bowler_ok,'dismissals':dismissals(sections),'status':'REVIEW_REQUIRED','player_identity_verified':False})
+   out.append({'index':item['index'],'attempts':sum(map(len,sections)),'batting_numerical':bat_ok,'batting_differences':[{'run_difference':c.get('run_difference'),'ball_difference':c.get('ball_difference')} for c in batting.get('comparisons',[]) if c.get('run_difference') or c.get('ball_difference')],'batting_players_compared':batting.get('players',0),'bowling_numerical':bowler_ok,'dismissals':dismissals(sections),'status':'REVIEW_REQUIRED','player_identity_verified':False})
   except Exception as exc:
    out.append({'index':item['index'],'status':'REVIEW_REQUIRED','error_type':type(exc).__name__})
  return {'innings':out,'all_accepted':False,'status':'REVIEW_REQUIRED'}
