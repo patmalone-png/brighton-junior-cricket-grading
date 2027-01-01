@@ -32,5 +32,5 @@ def batting_compare(sections,tables,duck_keys=None):
  comparisons=[]
  for k,g in bat.items():
   opts=official.get(k,[]);r,b=opts[0] if len(opts)==1 else (None,None)
-  comparisons.append({'player_key':list(k) if k else None,'calculated_runs':g['runs'],'calculated_balls':g['balls'],'published_runs':r,'published_balls':b,'run_difference':g['runs']-r if r is not None and not g['unknown'] else None,'ball_difference':g['balls']-b if b is not None and not g['unknown'] else None,'unknown':g['unknown']})
+  comparisons.append({'calculated_runs':g['runs'],'calculated_balls':g['balls'],'published_runs':r,'published_balls':b,'run_difference':g['runs']-r if r is not None and not g['unknown'] else None,'ball_difference':g['balls']-b if b is not None and not g['unknown'] else None,'unknown':g['unknown']})
  return {'players':len(comparisons),'comparisons':comparisons,'runs_reconciled':bool(comparisons) and all(x['run_difference']==0 for x in comparisons),'balls_reconciled':bool(comparisons) and all(x['ball_difference']==0 for x in comparisons)}
