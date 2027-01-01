@@ -1,1 +1,1 @@
-Per-innings published scorecard total/extras comparison. Not yet independent ball-by-ball reconciliation. No grading import.
+Delivery-level evidence package. Counts and fingerprints ball-by-ball panel for each selected scorecard occurrence. Does not yet calculate delivery-level runs or verify player attribution. REVIEW_REQUIRED always.
