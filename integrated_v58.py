@@ -22,6 +22,7 @@ from full_match_v520 import inventory,candidates
 from match_capture_v520 import summarise as summarise_match
 from occurrences_v5201 import parse as parse_occurrences
 from score_elements_v5202 import summarise as summarise_score_elements
+from score_context_v5203 import inspect as inspect_score_context
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -35,6 +36,7 @@ def main():
    tab_evidence=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content],[role=tabpanel]')].map(e=>({tab_content:e.getAttribute('data-tab-content'),id:e.id||null,aria_controls:e.getAttribute('aria-controls'),aria_labelledby:e.getAttribute('aria-labelledby'),tables:e.querySelectorAll('table').length}))""") if s==200 else []
    parent_evidence=page.evaluate("""() => [...document.querySelectorAll('table')].map(t=>{let a=t,p=[],keys=[];for(let i=0;i<6&&a;i++,a=a.parentElement){p.push(a.tagName.toLowerCase());keys.push(...a.getAttributeNames().filter(k=>!k.startsWith('on')))}return {ancestor_tags:p,attribute_names:[...new Set(keys)],score_patterns:((t.parentElement?.innerText||'').match(/\b\d{1,2}\s*\/\s*\d{1,3}\b/g)||[]).length}})""") if s==200 else []
    scorecard_elements=page.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,h4,button,[role=tab],[role=option]')].map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),text:(e.innerText||'').trim().slice(0,150),links:[...e.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))""") if s==200 else []
+   score_context=page.evaluate("""() => [...document.querySelectorAll('span,div,p,li')].filter(e=>e.children.length<3 && /^\s*\d{1,2}[-/]\d{1,3}\s*$/.test(e.textContent||'')).slice(0,80).map(e=>({score:(e.textContent||'').trim(),tag:e.tagName.toLowerCase(),parent:e.parentElement?.tagName.toLowerCase(),team:null}))""") if s==200 else []
    score_elements=page.evaluate("""() => [...document.querySelectorAll('span,div,p,li,button')].filter(e=>e.children.length<5).map(e=>({tag:e.tagName.toLowerCase(),parent_tag:e.parentElement?.tagName.toLowerCase(),text:(e.innerText||'').trim().slice(0,100),team_context:false})).filter(e=>/\d{1,2}[-/]\d{1,3}/.test(e.text)).slice(0,100)""") if s==200 else []
    match_labels=page.evaluate("""() => [...document.querySelectorAll('button,a,[role=tab]')].map(e=>(e.innerText||'').trim()).filter(t=>/\b(?:1st|2nd|3rd|4th)\b/i.test(t)&&/\d{1,2}[-/]\d{1,3}/.test(t)).slice(0,20)""") if s==200 else []
    scorecard_html=page.content();scorecard_text=page.locator('body').inner_text()
@@ -90,6 +92,7 @@ def main():
   report['v520_match_capture']=summarise_match(match_labels)
   report['v5201_occurrences']=parse_occurrences(match_labels)
   report['v5202_score_elements']=summarise_score_elements(score_elements)
+  report['v5203_score_context']=inspect_score_context(score_context)
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()

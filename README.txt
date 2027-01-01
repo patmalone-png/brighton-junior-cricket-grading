@@ -1,1 +1,1 @@
-V5.20.2 score-bearing element diagnostic. Not full four-innings reconciliation. Keep previous modules in GitHub. No grading import.
+V5.20.3 score-context diagnostic overlay. Retain existing support modules. This does not yet reconcile four innings or identify teams; no grading import.
