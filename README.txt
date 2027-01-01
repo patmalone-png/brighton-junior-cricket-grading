@@ -1,1 +1,1 @@
-V5.19.4 innings selector diagnostic overlay. Upload Python files to repository root, retain existing support modules, add workflow. Reports selector metadata only. REVIEW_REQUIRED until independent verification.
+V5.20 full-match test package. Detects candidate occurrence labels and preserves all existing scoring logic. Does not yet calculate each occurrence independently; never imports unverified records. Keep current baseline until live test.
