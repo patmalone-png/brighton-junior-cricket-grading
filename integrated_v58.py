@@ -53,7 +53,8 @@ def main():
      for i in range(4):
       radios.nth(i).check(force=True);page.wait_for_timeout(800)
       switch_samples.append({'index':i,'score':page.locator('fieldset label').nth(i).inner_text()[:40], 'table':page.locator('[data-tab-content="scorecard"]').inner_text()})
-      per_innings_samples.append({'index':i,'published_runs':int(__import__('re').search(r'(\d{1,2})[-/](\d{1,3})',switch_samples[-1]['score']).group(2)),'tables':page.evaluate("""() => [...document.querySelectorAll('[data-tab-content=scorecard] table')].map(t=>[...t.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim())))""")})
+      per_innings_samples.append({'index':i,'published_runs':int(__import__('re').search(r'(\d{1,2})[-/](\d{1,3})',switch_samples[-1]['score']).group(2)),'tables':page.evaluate("""() => [...document.querySelectorAll('[data-tab-content=scorecard] table')].map(t=>[...t.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map((c,i)=>{let v=(c.innerText||'').trim();if(i===2&&!v){const icon=c.querySelector('svg,img,[role=img]');if(icon){const evidence=[icon.outerHTML,icon.getAttribute('aria-label'),icon.getAttribute('alt'),icon.getAttribute('title')].filter(Boolean).join(' ').toLowerCase();if(/duck|🦆/.test(evidence))v='🦆';}}return v;})))""")})
+      per_innings_samples[-1]['identity_rows']=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content=scorecard] table')].flatMap((t,ti)=>[...t.querySelectorAll('tr')].slice(1).map(tr=>({table:ti,cells:[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim()),links:[...tr.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))})))""")
       four_samples.append({'index':i,'label':switch_samples[-1]['score'],'tables':page.locator('[data-tab-content="scorecard"] table').count(),'linked_rows':page.locator('[data-tab-content="scorecard"] tr:has(a[href*="/player/"])').count(),'signature':switch_samples[-1]['table']})
      page.locator('[role="tab"][aria-controls="tab-content-ball-by-ball"]').click()
      page.wait_for_timeout(900)
@@ -138,7 +139,7 @@ def main():
    idx=item['index']
    item['tables']=per_innings_samples[idx]['tables'] if idx<len(per_innings_samples) else []
   report['consolidated_numerical']=reconcile_all(numeric_samples)
-  report['player_identity_inventory']=assess_player_identity(row_links,match_id(URL),'selected_scorecard')
+  report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
