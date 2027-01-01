@@ -1,1 +1,1 @@
-V5.20.1 occurrence extraction diagnostic. Retain existing support modules. This does NOT independently reconcile four innings, player UUIDs or match result. Do not import to grading.
+V5.20.2 score-bearing element diagnostic. Not full four-innings reconciliation. Keep previous modules in GitHub. No grading import.
