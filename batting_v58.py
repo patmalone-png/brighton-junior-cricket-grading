@@ -27,7 +27,7 @@ def batting_compare(sections,tables,duck_keys=None):
    try:balls=int(row[3].strip())
    except ValueError:continue
    raw=row[2].strip();clean=raw.rstrip('*').strip()
-   runs=int(clean) if clean.isdecimal() else (0 if raw.lower() in ('duck','🦆') or (not raw and key(row[0]) in duck_keys) else None)
+   runs=int(clean) if clean.isdecimal() else (0 if (raw.lower() in ('duck','🦆') or ('🦆' in raw)) or (not raw and key(row[0]) in duck_keys) else None)
    official[key(row[0])].append((runs,balls))
  comparisons=[]
  for k,g in bat.items():
