@@ -1,69 +1,59 @@
-"""Fail-closed per-player statistical verifier, independent of row ordering."""
+"""Fail-closed individual batting/bowling verifier with explicit duck evidence."""
 from genuine_match_v58 import match
+from bowling_v57 import key, compare as bowling_compare
+from batting_v58 import batting_compare
 from duck_verifier_v58 import published_runs
 from batting_status_v58 import classify
 
-def verify(rows, sections, match_id, innings, calculated=None):
-    evidence=match(rows,sections,match_id,innings)
-    from bowling_v57 import key
-    from batting_v58 import batting_compare
-    from bowling_v57 import compare as bowling_compare
-    from genuine_match_v58 import norm
-    tables=[]
-    for ti in sorted({r.get('table') for r in rows}):
-        group=[r for r in rows if r.get('table')==ti]
-        tables.append([[]]+[r.get('cells',[]) for r in group])
-    bat=batting_compare(sections,tables)
-    bowl=bowling_compare(sections,tables)
-    batmap={tuple(x['player_key']):x for x in bat['comparisons'] if x.get('player_key')}
-    bowlmap={tuple(x['player_key']):x for x in bowl['comparisons'] if x.get('player_key')}
-    calculated={}
-    for entry in evidence['rows_detail']:
-        role=entry['role']
-        # Names are used only internally; row indices identify the published scorecard row.
-        group=[r for r in rows if r.get('table')==({'batter':0,'bowler':1}.get(role,-1))]
-        if entry['row']>=len(group):continue
-        name=(group[entry['row']].get('cells') or [''])[0]
-        k=key(name)
-        if not k:continue
-        rec=(batmap if role=='batter' else bowlmap).get(tuple(k))
-        if not rec:continue
-        if role=='batter':
-            calc={'runs':rec['calculated_runs'],'balls':rec['calculated_balls']}
-            pub={'runs':published_runs(rec['published_runs'],group[entry['row']].get('cells') or []),'balls':rec['published_balls']}
-        else:
-            c=rec['calculated']; p=rec['published']
-            calc={'overs':c['overs'],'runs':c['runs_conceded'],'wickets':c['wickets'],'wides':c['wides'],'no_balls':c['no_balls']}
-            pub={'overs':p['overs'],'runs':p['runs_conceded'],'wickets':p['wickets'],'wides':p['wides'],'no_balls':p['no_balls']}
-        calculated[(role,entry['reference'])]={'calculated':calc,'published':pub}
+def _overs_balls(value):
+    try:
+        parts = str(value).strip().split('.')
+        if len(parts) > 2 or not parts[0].isdigit() or (len(parts)==2 and not parts[1].isdigit()): return None
+        whole = int(parts[0]); partial = int(parts[1]) if len(parts)==2 else 0
+        return whole*6+partial if 0 <= partial < 6 else None
+    except (ValueError, TypeError): return None
 
+def verify(rows, sections, match_id, innings, calculated=None):
+    evidence = match(rows, sections, match_id, innings)
+    groups = {ti:[r for r in rows if r.get('table')==ti] for ti in (0,1,2)}
+    tables = [[[]]+[r.get('cells',[]) for r in groups[ti]] for ti in (0,1,2)]
+    bat = batting_compare(sections,tables)
+    bowl = bowling_compare(sections,tables)
+    batmap = {tuple(x['player_key']):x for x in bat['comparisons'] if x.get('player_key')}
+    bowlmap = {tuple(x['player_key']):x for x in bowl['comparisons'] if x.get('player_key')}
     for entry in evidence['rows_detail']:
-        role=entry['role']; key=(role,entry['reference'])
-        observed=calculated.get(key)
+        role=entry['role']; idx=entry['row']; group=groups.get({'batter':0,'bowler':1}.get(role,-1),[])
+        cells=group[idx].get('cells',[]) if idx < len(group) else []
+        rec=None
+        if cells and role in ('batter','bowler'):
+            player_key=key(cells[0]); rec=(batmap if role=='batter' else bowlmap).get(tuple(player_key)) if player_key else None
+        valid=False
         if role=='batter':
-            group=[r for r in rows if r.get('table')==0]
-            cells=(group[entry['row']].get('cells') or []) if entry['row']<len(group) else []
-            entry['batting_status']=classify(cells, delivery_seen=isinstance(observed,dict))
-        # Require explicitly named, UUID-linked, per-player computed AND published fields.
-        required=('runs','balls') if role=='batter' else ('overs','runs','wickets','wides','no_balls') if role=='bowler' else ()
-        if role=='bowler' and isinstance(observed,dict):
-            def balls(v):
-                try:
-                    a=str(v).split('.'); return int(a[0])*6+(int(a[1]) if len(a)>1 else 0)
-                except (ValueError,TypeError): return None
-            c=observed.get('calculated',{}); pub=observed.get('published',{})
-            if balls(c.get('overs')) is not None and balls(pub.get('overs')) is not None:
-                c['overs']=balls(c['overs']); pub['overs']=balls(pub['overs'])
-        valid=(entry['name_uuid_match']=='UNIQUE' and bool(required) and isinstance(observed,dict)
-               and all(k in observed.get('calculated',{}) and k in observed.get('published',{})
-                       and str(observed['calculated'][k])==str(observed['published'][k]) for k in required))
-        if role=='batter' and entry.get('batting_status') in ('DID_NOT_BAT','UNRESOLVED'):
-            valid=False
+            entry['batting_status']=classify(cells,delivery_seen=rec is not None)
+            if rec:
+                calc_runs=rec['calculated_runs']; calc_balls=rec['calculated_balls']
+                pub_runs=published_runs(rec['published_runs'],cells)
+                pub_balls=rec['published_balls']
+                # A duck is accepted only when the source explicitly identifies it.
+                valid=(entry['name_uuid_match']=='UNIQUE' and entry['batting_status'] in ('DUCK','BATTED')
+                       and rec.get('unknown')==0 and calc_runs==pub_runs and calc_balls==pub_balls
+                       and pub_runs is not None and pub_balls is not None)
+                if not valid and entry['name_uuid_match']=='UNIQUE':
+                    entry['diagnostic']={'calculated':{'runs':calc_runs,'balls':calc_balls},
+                                         'published':{'runs':pub_runs,'balls':pub_balls},
+                                         'reason':'unverified_batting_values_or_duck_evidence'}
+        elif role=='bowler' and rec:
+            c=rec['calculated']; p=rec['published']
+            co=_overs_balls(c.get('overs')); po=_overs_balls(p.get('overs'))
+            fields=(('runs_conceded','runs_conceded'),('wickets','wickets'),('wides','wides'),('no_balls','no_balls'))
+            try:
+                valid=(entry['name_uuid_match']=='UNIQUE' and co is not None and co==po
+                       and all(int(c[a])==int(p[b]) for a,b in fields))
+            except (ValueError,TypeError,KeyError): valid=False
         entry['statistics_verified']=bool(valid)
-        if role=='batter' and entry['name_uuid_match']=='UNIQUE' and not valid:
-            entry['diagnostic']={'reason':'missing_or_mismatched_individual_values','calculated':observed.get('calculated') if isinstance(observed,dict) else None,'published':observed.get('published') if isinstance(observed,dict) else None}
         entry['season_aggregation_eligible']=bool(valid)
-    evidence['fully_verified']=sum(x['statistics_verified'] for x in evidence['rows_detail'])
-    evidence['attribution_verified']=False if not evidence['rows_detail'] else all(x['statistics_verified'] for x in evidence['rows_detail'] if x['role'] in ('batter','bowler') and x['name_uuid_match']=='UNIQUE') and evidence['fully_verified']>0
+    verified=[e for e in evidence['rows_detail'] if e['role'] in ('batter','bowler') and e['name_uuid_match']=='UNIQUE']
+    evidence['fully_verified']=sum(e['statistics_verified'] for e in evidence['rows_detail'])
+    evidence['attribution_verified']=bool(verified) and all(e['statistics_verified'] for e in verified)
     evidence['fielding_separately_pending']=True
     return evidence
