@@ -1,1 +1,1 @@
-Delivery-level evidence package. Counts and fingerprints ball-by-ball panel for each selected scorecard occurrence. Does not yet calculate delivery-level runs or verify player attribution. REVIEW_REQUIRED always.
+Opens ball-by-ball tab before selecting each innings, captures commentary count and fingerprints, restores scorecard tab. This is a capture integration, not complete numerical delivery reconciliation. No grading import.

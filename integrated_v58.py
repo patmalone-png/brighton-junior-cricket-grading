@@ -29,7 +29,7 @@ from fieldset_probe import summarise as summarise_fieldsets
 from switch_probe import report as switch_report
 from four_innings import summarise as summarise_four
 from per_innings_reconcile import reconcile as reconcile_each
-from delivery_level import summarise as summarise_deliveries
+from ball_tab_capture import summarise as capture_ball_tabs
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -43,7 +43,7 @@ def main():
    tab_evidence=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content],[role=tabpanel]')].map(e=>({tab_content:e.getAttribute('data-tab-content'),id:e.id||null,aria_controls:e.getAttribute('aria-controls'),aria_labelledby:e.getAttribute('aria-labelledby'),tables:e.querySelectorAll('table').length}))""") if s==200 else []
    parent_evidence=page.evaluate("""() => [...document.querySelectorAll('table')].map(t=>{let a=t,p=[],keys=[];for(let i=0;i<6&&a;i++,a=a.parentElement){p.push(a.tagName.toLowerCase());keys.push(...a.getAttributeNames().filter(k=>!k.startsWith('on')))}return {ancestor_tags:p,attribute_names:[...new Set(keys)],score_patterns:((t.parentElement?.innerText||'').match(/\b\d{1,2}\s*\/\s*\d{1,3}\b/g)||[]).length}})""") if s==200 else []
    scorecard_elements=page.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,h4,button,[role=tab],[role=option]')].map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),text:(e.innerText||'').trim().slice(0,150),links:[...e.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))""") if s==200 else []
-   switch_samples=[]; four_samples=[]; per_innings_samples=[]; delivery_samples=[]; original_index=0
+   switch_samples=[]; four_samples=[]; per_innings_samples=[]; ball_tab_samples=[]; original_index=0
    if s==200:
     radios=page.locator('fieldset input[type="radio"]')
     if radios.count()==4:
@@ -51,9 +51,18 @@ def main():
      for i in range(4):
       radios.nth(i).check(force=True);page.wait_for_timeout(800)
       switch_samples.append({'index':i,'score':page.locator('fieldset label').nth(i).inner_text()[:40], 'table':page.locator('[data-tab-content="scorecard"]').inner_text()})
-      delivery_samples.append({'index':i,'count':page.locator('[data-tab-content=ball-by-ball] li').count(),'text':page.locator('[data-tab-content=ball-by-ball]').inner_text() if page.locator('[data-tab-content=ball-by-ball]').count() else ''})
       per_innings_samples.append({'index':i,'published_runs':int(__import__('re').search(r'(\d{1,2})[-/](\d{1,3})',switch_samples[-1]['score']).group(2)),'rows':page.evaluate("""() => [...document.querySelectorAll('[data-tab-content=scorecard] table tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim()))""")})
       four_samples.append({'index':i,'label':switch_samples[-1]['score'],'tables':page.locator('[data-tab-content="scorecard"] table').count(),'linked_rows':page.locator('[data-tab-content="scorecard"] tr:has(a[href*="/player/"])').count(),'signature':switch_samples[-1]['table']})
+     page.locator('[role="tab"][aria-controls="tab-content-ball-by-ball"]').click()
+     page.wait_for_timeout(900)
+     for i in range(4):
+      radios=page.locator('fieldset input[type="radio"]')
+      radios.nth(i).check(force=True)
+      page.wait_for_timeout(900)
+      data=page.evaluate("""() => {const p=document.querySelector('[data-tab-content="ball-by-ball"]');if(!p)return {count:0,text:''};const articles=[...p.querySelectorAll('article')];const lis=articles.flatMap(a=>[...a.querySelectorAll('ul > li')]);return {count:lis.length,text:p.innerText||''}}""")
+      ball_tab_samples.append({'index':i,**data})
+     page.locator('[role="tab"][aria-controls="tab-content-scorecard"]').click()
+     radios=page.locator('fieldset input[type="radio"]')
      radios.nth(original_index).check(force=True)
    fieldset_evidence=page.evaluate(r"""() => [...document.querySelectorAll('fieldset')].map(f=>({inputs:f.querySelectorAll('input').length,checked:f.querySelectorAll('input:checked').length,labels:f.querySelectorAll('label').length,score_labels:[...f.querySelectorAll('label')].filter(l=>/\d{1,2}[-/]\d{1,3}/.test(l.textContent||'')).length}))""") if s==200 else []
    full_match_containers=page.evaluate(r"""() => [...document.querySelectorAll('span,div,p,li')].filter(e=>e.children.length<3 && /^\s*\d{1,2}[-/]\d{1,3}\s*$/.test(e.textContent||'')).slice(0,80).map(e=>{let a=e,tags=[];for(let i=0;i<5&&a;i++,a=a.parentElement)tags.push(a.tagName.toLowerCase());return {score:(e.textContent||'').trim(),ancestor_tags:tags,nearby_tables:e.parentElement?.querySelectorAll('table').length||0,player_link_count:e.parentElement?.querySelectorAll('a[href*="/player/"]').length||0}})""") if s==200 else []
@@ -120,7 +129,7 @@ def main():
   report['fieldset_switching']=switch_report(switch_samples,original_index) if switch_samples else {'switching_tested':False,'status':'REVIEW_REQUIRED'}
   report['four_innings']=summarise_four(four_samples)
   report['per_innings_reconciliation']=reconcile_each(per_innings_samples)
-  report['delivery_level_evidence']=summarise_deliveries(delivery_samples)
+  report['ball_tab_capture']=capture_ball_tabs(ball_tab_samples)
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
