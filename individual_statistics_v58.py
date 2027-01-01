@@ -1,6 +1,7 @@
 """Fail-closed per-player statistical verifier, independent of row ordering."""
 from genuine_match_v58 import match
 from duck_verifier_v58 import published_runs
+from batting_status_v58 import classify
 
 def verify(rows, sections, match_id, innings, calculated=None):
     evidence=match(rows,sections,match_id,innings)
@@ -39,6 +40,10 @@ def verify(rows, sections, match_id, innings, calculated=None):
     for entry in evidence['rows_detail']:
         role=entry['role']; key=(role,entry['reference'])
         observed=calculated.get(key)
+        if role=='batter':
+            group=[r for r in rows if r.get('table')==0]
+            cells=(group[entry['row']].get('cells') or []) if entry['row']<len(group) else []
+            entry['batting_status']=classify(cells, delivery_seen=isinstance(observed,dict))
         # Require explicitly named, UUID-linked, per-player computed AND published fields.
         required=('runs','balls') if role=='batter' else ('overs','runs','wickets','wides','no_balls') if role=='bowler' else ()
         if role=='bowler' and isinstance(observed,dict):
@@ -52,6 +57,8 @@ def verify(rows, sections, match_id, innings, calculated=None):
         valid=(entry['name_uuid_match']=='UNIQUE' and bool(required) and isinstance(observed,dict)
                and all(k in observed.get('calculated',{}) and k in observed.get('published',{})
                        and str(observed['calculated'][k])==str(observed['published'][k]) for k in required))
+        if role=='batter' and entry.get('batting_status') in ('DID_NOT_BAT','UNRESOLVED'):
+            valid=False
         entry['statistics_verified']=bool(valid)
         if role=='batter' and entry['name_uuid_match']=='UNIQUE' and not valid:
             entry['diagnostic']={'reason':'missing_or_mismatched_individual_values','calculated':observed.get('calculated') if isinstance(observed,dict) else None,'published':observed.get('published') if isinstance(observed,dict) else None}
