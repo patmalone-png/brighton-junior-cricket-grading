@@ -1,1 +1,1 @@
-Tests four radio selections in browser, hashes scorecard panel text, restores original. No personal names exported. Requires four radio inputs; no grading import.
+Four innings snapshot extraction, not yet per-innings ball-by-ball reconciliation. Retain existing support modules. Do not import grading data.
