@@ -1,1 +1,1 @@
-V5.20 full-match test package. Detects candidate occurrence labels and preserves all existing scoring logic. Does not yet calculate each occurrence independently; never imports unverified records. Keep current baseline until live test.
+V5.20.1 occurrence extraction diagnostic. Retain existing support modules. This does NOT independently reconcile four innings, player UUIDs or match result. Do not import to grading.

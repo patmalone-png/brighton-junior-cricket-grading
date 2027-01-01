@@ -20,6 +20,7 @@ from tab_mapping_v5193 import analyse as analyse_tabs
 from selector_probe_v5194 import summarise as summarise_selectors
 from full_match_v520 import inventory,candidates
 from match_capture_v520 import summarise as summarise_match
+from occurrences_v5201 import parse as parse_occurrences
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -85,6 +86,7 @@ def main():
   report['v520_full_match']=inventory([],match_id(URL),round_number=None)
   report['v520_full_match']['score_candidates']=candidates(scorecard_text)
   report['v520_match_capture']=summarise_match(match_labels)
+  report['v5201_occurrences']=parse_occurrences(match_labels)
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
