@@ -36,6 +36,8 @@ from performance_attribution_v58 import audit as audit_performance_attribution
 from individual_statistics_v58 import verify as match_performance
 from fielding_attribution_v2 import audit as audit_fielding_v2
 from verification_gate_v58 import assess as assess_verification_gate
+from match_result_v58 import verify as verify_match_result
+from match_result_capture_v58 import capture as capture_match_result
 from scorecard_duck_extractor_v58 import extract as extract_duck_tables
 from batting_uuid_trace_v58 import trace as trace_batting_uuid
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
@@ -47,6 +49,7 @@ def main():
    r=page.goto(URL+'?tab=ball-by-ball',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);b=r.status if r else None
    sections=page.evaluate('''() => [...document.querySelectorAll('article')].map(a=>[...a.querySelectorAll('ul > li')].map(li=>{const label=[...li.querySelectorAll('span')].map(x=>(x.textContent||'').trim()).find(x=>/^\d{1,3}[.]\d{1,2}$/.test(x));return label?{label,text:li.innerText||''}:null}).filter(Boolean)).filter(x=>x.length)''') if b==200 else []
    r=page.goto(URL+'?tab=scorecard',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);s=r.status if r else None
+   published_result_candidates=capture_match_result(page) if s==200 else []
    selector_evidence=page.evaluate("""() => [...document.querySelectorAll('button,select,option,[role=tab],[role=combobox],[role=option],[aria-selected],[aria-expanded]')].slice(0,100).map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),selected:e.getAttribute('aria-selected'),expanded:e.getAttribute('aria-expanded'),controls:e.getAttribute('aria-controls'),has_innings_word:/innings|1st|2nd|3rd|4th/i.test(e.innerText||''),score_pattern:/\b\d{1,2}\s*\/\s*\d{1,3}\b/.test(e.innerText||'')}))""") if s==200 else []
    tab_evidence=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content],[role=tabpanel]')].map(e=>({tab_content:e.getAttribute('data-tab-content'),id:e.id||null,aria_controls:e.getAttribute('aria-controls'),aria_labelledby:e.getAttribute('aria-labelledby'),tables:e.querySelectorAll('table').length}))""") if s==200 else []
    parent_evidence=page.evaluate("""() => [...document.querySelectorAll('table')].map(t=>{let a=t,p=[],keys=[];for(let i=0;i<6&&a;i++,a=a.parentElement){p.push(a.tagName.toLowerCase());keys.push(...a.getAttributeNames().filter(k=>!k.startsWith('on')))}return {ancestor_tags:p,attribute_names:[...new Set(keys)],score_patterns:((t.parentElement?.innerText||'').match(/\b\d{1,2}\s*\/\s*\d{1,3}\b/g)||[]).length}})""") if s==200 else []
@@ -61,7 +64,7 @@ def main():
       switch_samples.append({'index':i,'score':page.locator('fieldset label').nth(i).inner_text()[:40], 'table':page.locator('[data-tab-content="scorecard"]').inner_text()})
       per_innings_samples.append({'index':i,'published_runs':int(__import__('re').search(r'(\d{1,2})[-/](\d{1,3})',switch_samples[-1]['score']).group(2)),'tables':extract_duck_tables(page)})
       per_innings_samples[-1]['identity_rows']=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content=scorecard] table')].flatMap((t,ti)=>[...t.querySelectorAll('tr')].slice(1).map(tr=>({table:ti,cells:[...tr.querySelectorAll('th,td')].map((c,i)=>{let v=(c.innerText||'').trim();if(i===2&&!v){const icon=c.querySelector('svg,img,[role=img]');const evidence=icon?[icon.outerHTML,icon.getAttribute('aria-label'),icon.getAttribute('alt'),icon.getAttribute('title')].filter(Boolean).join(' ').toLowerCase():'';if(/duck|🦆/.test(evidence))v='🦆';}return v;}),links:[...tr.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))})))""")
-      per_innings_samples[-1]['fall_of_wickets']=page.evaluate(r"""() => {const p=document.querySelector('[data-tab-content=scorecard]');if(!p)return [];const h=[...p.querySelectorAll('h1,h2,h3,h4')].find(e=>/fall of wickets/i.test(e.textContent||''));if(!h)return [];let n=h.nextElementSibling;const lines=[];for(let k=0;n&&k<6;k++,n=n.nextElementSibling){if(/^H[1-4]$/.test(n.tagName))break;lines.push(...(n.innerText||'').split('\n').filter(Boolean));}return lines;}""")
+      per_innings_samples[-1]['fall_of_wickets']=page.evaluate("""() => {const p=document.querySelector('[data-tab-content=scorecard]');if(!p)return [];const h=[...p.querySelectorAll('h1,h2,h3,h4')].find(e=>/fall of wickets/i.test(e.textContent||''));if(!h)return [];let n=h.nextElementSibling;const lines=[];for(let k=0;n&&k<6;k++,n=n.nextElementSibling){if(/^H[1-4]$/.test(n.tagName))break;lines.push(...(n.innerText||'').split('\n').filter(Boolean));}return lines;}""")
       four_samples.append({'index':i,'label':switch_samples[-1]['score'],'tables':page.locator('[data-tab-content="scorecard"] table').count(),'linked_rows':page.locator('[data-tab-content="scorecard"] tr:has(a[href*="/player/"])').count(),'signature':switch_samples[-1]['table']})
      page.locator('[role="tab"][aria-controls="tab-content-ball-by-ball"]').click()
      page.wait_for_timeout(900)
@@ -151,6 +154,7 @@ def main():
   report['fielding_attribution']={'innings':[audit_fielding_v2(x.get('identity_rows',[]),x.get('fall_of_wickets',[]),match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['fielding_attribution']['verified']=len(report['fielding_attribution']['innings'])==4 and all(i.get('complete') is True for i in report['fielding_attribution']['innings'])
   report['verification_gate_v58']=assess_verification_gate(report)
+  report['match_result_verification']=verify_match_result(published_result_candidates[0] if len(set(published_result_candidates))==1 else '',report.get('per_innings_reconciliation',{}).get('innings',[]))
   report['performance_attribution']={'innings':[audit_performance_attribution(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
