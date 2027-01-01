@@ -3,6 +3,7 @@ from genuine_match_v58 import match
 from bowling_v57 import key, compare as bowling_compare
 from batting_v58 import batting_compare
 from duck_verifier_v58 import published_runs
+from duck_evidence_bridge_v58 import resolve
 from batting_status_v58 import classify
 
 def _overs_balls(value):
@@ -32,7 +33,7 @@ def verify(rows, sections, match_id, innings, calculated=None):
             entry['batting_status']=classify(cells,delivery_seen=rec is not None)
             if rec:
                 calc_runs=rec['calculated_runs']; calc_balls=rec['calculated_balls']
-                pub_runs=published_runs(rec['published_runs'],cells)
+                pub_runs=resolve(cells,rec)['published_runs']
                 pub_balls=rec['published_balls']
                 # A duck is accepted only when the source explicitly identifies it.
                 valid=(entry['name_uuid_match']=='UNIQUE' and entry['batting_status'] in ('DUCK','BATTED')
