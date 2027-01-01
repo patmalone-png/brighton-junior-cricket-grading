@@ -1,1 +1,1 @@
-V5.19 integration update: replace integrated_v58.py, add match_structure_v519.py and test_v519.py, retain all existing V5.18 support files, add workflow. Match-structure detection is fail-closed and not yet full source mapping.
+V5.19.1 integration overlay: upload Python files to repository root, retain existing V5.18 support modules, install workflow. This reports source candidates only; no automatic PASS.
