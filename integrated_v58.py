@@ -10,6 +10,7 @@ from structure_v512 import inspect_links,inspect_scripts
 from row_links_v513 import summarise
 from row_audit_v514 import audit as audit_scorecard_rows
 from summary_v515 import inspect as inspect_summary_rows
+from acceptance_v516 import summary as parse_summary,dismissals,gates as evaluate_gates
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -26,7 +27,7 @@ def main():
    scripts=page.evaluate("""() => [...document.querySelectorAll('script[type="application/ld+json"]')].map(x=>{try{return JSON.parse(x.textContent)}catch(e){return null}}).filter(Boolean)""") if s==200 else []
    duck_names=page.evaluate('''() => {const t=document.querySelector('table');return t?[...t.querySelectorAll('tr')].slice(1).map(tr=>{const c=[...tr.querySelectorAll('th,td')];return c.length>3 && !(c[2].innerText||'').trim() && c[2].querySelector('svg') && /^\\d+$/.test((c[3].innerText||'').trim())?(c[0].innerText||'').trim():null}).filter(Boolean):[]}''') if s==200 else []
   finally:browser.close()
- report={'version':'5.15','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
+ report={'version':'5.16','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
  if report['status']!='ACCESS_FAILED':
   bowling=bowling_compare(sections,tables);batting=batting_compare(sections,tables,{key(n) for n in duck_names})
   bowling_ok=bool(bowling['comparisons']) and all(all(v==0 for v in x['differences'].values()) and x['unknown']==0 for x in bowling['comparisons'])
@@ -52,6 +53,13 @@ def main():
   report['gates']['innings_identity']=False
   report['gates']['wickets_total']=False
   report['gates']['stable_player_ids']=False
+ if report['status']!='ACCESS_FAILED':
+  source_summary=parse_summary(row_links)
+  outs=dismissals(sections)
+  acceptance=evaluate_gates(report['innings_audit']['calculated'],source_summary,outs,report['gates']['batting_numerical'],report['gates']['bowling_numerical'])
+  report['published_summary_reconciliation']={'source':source_summary,'dismissals':outs,'acceptance':acceptance}
+  report['status']=acceptance['status']
+  report['match_accepted']=acceptance['match_accepted']
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()
