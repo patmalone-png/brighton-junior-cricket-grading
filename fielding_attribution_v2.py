@@ -26,10 +26,12 @@ def audit(rows, fall_of_wickets, match_id, innings, profile_stats=None):
         for kind,pattern in [('catches',r'c:\s*([^,)]+)'),('run_outs',r'run out\s*\(([^)]+)\)'),('stumpings',r'st:\s*([^,)]+)')]:
             m=re.search(pattern,text,re.I)
             if not m: continue
-            candidate=re.sub(r'\s+b:\s*.*$','',m.group(1),flags=re.I).strip()
-            matches=[f for f in fielders if compatible(candidate,f['name'])]
-            if len(matches)==1: evidence[(matches[0]['reference'],kind)]+=1
-            else: unresolved.append({'type':kind,'reason':'ambiguous_or_unlinked_fielder'})
+            candidates=[x.strip() for x in m.group(1).split(',')] if kind=='run_outs' else [m.group(1).strip()]
+            for candidate in candidates:
+                candidate=re.sub(r'\s+b:\s*.*$','',candidate,flags=re.I).strip()
+                matches=[f for f in fielders if compatible(candidate,f['name'])]
+                if len(matches)==1: evidence[(matches[0]['reference'],kind)]+=1
+                else: unresolved.append({'type':kind,'reason':'ambiguous_or_unlinked_fielder'})
     output=[]
     for f in fielders:
         observed={k:evidence[(f['reference'],k)] for k in f['published']}

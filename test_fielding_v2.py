@@ -5,3 +5,8 @@ r=audit(rows,fow,'match',0)
 assert [x['scorecard_fow_agree'] for x in r['fielders']]==[True,True,True]
 assert not r['complete'] # no linked UUIDs
 print('Fielding scorecard and fall-of-wickets fixture passed')
+
+rows2=[{'table':2,'cells':['Fletcher Wilson','0','1','0'],'links':[]},{'table':2,'cells':['Oscar Reed','0','1','0'],'links':[]}]
+r2=audit(rows2,['Thomas Legudi (run out (F Wilson, O Reed))'],'match',1)
+assert [x['scorecard_fow_agree'] for x in r2['fielders']]==[True,True]
+assert not r2['unresolved_events']
