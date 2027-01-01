@@ -8,6 +8,7 @@ from source_v510 import match_id,extract_summary
 from source_probe_v511 import inspect_source
 from structure_v512 import inspect_links,inspect_scripts
 from row_links_v513 import summarise
+from row_audit_v514 import audit
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -19,12 +20,12 @@ def main():
    r=page.goto(URL+'?tab=scorecard',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);s=r.status if r else None
    scorecard_html=page.content();scorecard_text=page.locator('body').inner_text()
    tables=page.evaluate('''() => [...document.querySelectorAll('table')].map(t=>[...t.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim())))''') if s==200 else []
-   row_links=page.evaluate("""() => [...document.querySelectorAll('table')].map((t,ti)=>[...t.querySelectorAll('tr')].slice(1).map(tr=>({table:ti,links:[...tr.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))).flat()""") if s==200 else []
+   row_links=page.evaluate("""() => [...document.querySelectorAll('table')].map((t,ti)=>[...t.querySelectorAll('tr')].slice(1).map(tr=>({table:ti,cells:[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').trim()),links:[...tr.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))).flat()""") if s==200 else []
    link_hrefs=page.evaluate("() => [...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))") if s==200 else []
    scripts=page.evaluate("""() => [...document.querySelectorAll('script[type="application/ld+json"]')].map(x=>{try{return JSON.parse(x.textContent)}catch(e){return null}}).filter(Boolean)""") if s==200 else []
    duck_names=page.evaluate('''() => {const t=document.querySelector('table');return t?[...t.querySelectorAll('tr')].slice(1).map(tr=>{const c=[...tr.querySelectorAll('th,td')];return c.length>3 && !(c[2].innerText||'').trim() && c[2].querySelector('svg') && /^\\d+$/.test((c[3].innerText||'').trim())?(c[0].innerText||'').trim():null}).filter(Boolean):[]}''') if s==200 else []
   finally:browser.close()
- report={'version':'5.13','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
+ report={'version':'5.14','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
  if report['status']!='ACCESS_FAILED':
   bowling=bowling_compare(sections,tables);batting=batting_compare(sections,tables,{key(n) for n in duck_names})
   bowling_ok=bool(bowling['comparisons']) and all(all(v==0 for v in x['differences'].values()) and x['unknown']==0 for x in bowling['comparisons'])
@@ -39,7 +40,7 @@ def main():
   report['gates']['wickets_total']=False
   report['blocking_gaps']=['Published innings total, extras and wickets not independently extracted','Stable player IDs and innings identity not independently verified']
  if report['status']!='ACCESS_FAILED':
-  audit=report['innings_audit'];report['source_probe']=inspect_source(scorecard_html,scorecard_text);report['structure_probe']={'links':inspect_links(link_hrefs),'scripts':inspect_scripts(scripts),'scorecard_row_links':summarise(row_links)};source=extract_summary(' '.join(' '.join(row) for table in tables for row in table))
+  audit=report['innings_audit'];report['source_probe']=inspect_source(scorecard_html,scorecard_text);report['structure_probe']={'links':inspect_links(link_hrefs),'scripts':inspect_scripts(scripts),'scorecard_row_links':summarise(row_links),'scorecard_row_audit':audit(row_links)};source=extract_summary(' '.join(' '.join(row) for table in tables for row in table))
   audit['published_innings_total']=source['published_total']
   audit['published_wickets']=source['published_wickets']
   audit['source_match_and_innings_ids']={'match_id':match_id(URL),'innings_id':None}
