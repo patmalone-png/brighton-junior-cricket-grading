@@ -1,0 +1,20 @@
+"""Run existing batting/bowling parsers independently on selected innings evidence."""
+
+def reconcile(items):
+ from batting_v58 import batting_compare
+ from bowling_v57 import compare as bowling_compare
+ from acceptance_v516 import dismissals
+ out=[]
+ for item in items:
+  sections=item.get('sections',[]); tables=item.get('tables',[])
+  if not sections or not tables:
+   out.append({'index':item['index'],'status':'REVIEW_REQUIRED','reason':'Missing delivery or scorecard rows'});continue
+  try:
+   batting=batting_compare(sections,tables,set())
+   bowling=bowling_compare(sections,tables)
+   bowler_ok=all(all(v==0 for v in x.get('differences',{}).values()) for x in bowling.get('comparisons',[])) and bool(bowling.get('comparisons'))
+   bat_ok=bool(batting.get('runs_reconciled')) and bool(batting.get('balls_reconciled'))
+   out.append({'index':item['index'],'attempts':sum(map(len,sections)),'batting_numerical':bat_ok,'bowling_numerical':bowler_ok,'dismissals':dismissals(sections),'status':'REVIEW_REQUIRED','player_identity_verified':False})
+  except Exception as exc:
+   out.append({'index':item['index'],'status':'REVIEW_REQUIRED','error_type':type(exc).__name__})
+ return {'innings':out,'all_accepted':False,'status':'REVIEW_REQUIRED'}
