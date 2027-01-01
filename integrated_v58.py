@@ -8,7 +8,7 @@ from source_v510 import match_id,extract_summary
 from source_probe_v511 import inspect_source
 from structure_v512 import inspect_links,inspect_scripts
 from row_links_v513 import summarise
-from row_audit_v514 import audit
+from row_audit_v514 import audit as audit_scorecard_rows
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -40,7 +40,7 @@ def main():
   report['gates']['wickets_total']=False
   report['blocking_gaps']=['Published innings total, extras and wickets not independently extracted','Stable player IDs and innings identity not independently verified']
  if report['status']!='ACCESS_FAILED':
-  audit=report['innings_audit'];report['source_probe']=inspect_source(scorecard_html,scorecard_text);report['structure_probe']={'links':inspect_links(link_hrefs),'scripts':inspect_scripts(scripts),'scorecard_row_links':summarise(row_links),'scorecard_row_audit':audit(row_links)};source=extract_summary(' '.join(' '.join(row) for table in tables for row in table))
+  audit=report['innings_audit'];report['source_probe']=inspect_source(scorecard_html,scorecard_text);report['structure_probe']={'links':inspect_links(link_hrefs),'scripts':inspect_scripts(scripts),'scorecard_row_links':summarise(row_links),'scorecard_row_audit':audit_scorecard_rows(row_links)};source=extract_summary(' '.join(' '.join(row) for table in tables for row in table))
   audit['published_innings_total']=source['published_total']
   audit['published_wickets']=source['published_wickets']
   audit['source_match_and_innings_ids']={'match_id':match_id(URL),'innings_id':None}
