@@ -16,6 +16,7 @@ from verify_v518 import inspect as inspect_v518
 from match_structure_v519 import detect as detect_match_structure
 from source_mapping_v5191 import inspect as inspect_mapping
 from parent_probe_v5192 import summarise as summarise_parents
+from tab_mapping_v5193 import analyse as analyse_tabs
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -25,6 +26,7 @@ def main():
    r=page.goto(URL+'?tab=ball-by-ball',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);b=r.status if r else None
    sections=page.evaluate('''() => [...document.querySelectorAll('article')].map(a=>[...a.querySelectorAll('ul > li')].map(li=>{const label=[...li.querySelectorAll('span')].map(x=>(x.textContent||'').trim()).find(x=>/^\\d{1,3}[.]\\d{1,2}$/.test(x));return label?{label,text:li.innerText||''}:null}).filter(Boolean)).filter(x=>x.length)''') if b==200 else []
    r=page.goto(URL+'?tab=scorecard',wait_until='domcontentloaded',timeout=45000);page.wait_for_timeout(3000);s=r.status if r else None
+   tab_evidence=page.evaluate("""() => [...document.querySelectorAll('[data-tab-content],[role=tabpanel]')].map(e=>({tab_content:e.getAttribute('data-tab-content'),id:e.id||null,aria_controls:e.getAttribute('aria-controls'),aria_labelledby:e.getAttribute('aria-labelledby'),tables:e.querySelectorAll('table').length}))""") if s==200 else []
    parent_evidence=page.evaluate("""() => [...document.querySelectorAll('table')].map(t=>{let a=t,p=[],keys=[];for(let i=0;i<6&&a;i++,a=a.parentElement){p.push(a.tagName.toLowerCase());keys.push(...a.getAttributeNames().filter(k=>!k.startsWith('on')))}return {ancestor_tags:p,attribute_names:[...new Set(keys)],score_patterns:((t.parentElement?.innerText||'').match(/\b\d{1,2}\s*\/\s*\d{1,3}\b/g)||[]).length}})""") if s==200 else []
    scorecard_elements=page.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,h4,button,[role=tab],[role=option]')].map(e=>({tag:e.tagName.toLowerCase(),role:e.getAttribute('role'),text:(e.innerText||'').trim().slice(0,150),links:[...e.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))}))""") if s==200 else []
    scorecard_html=page.content();scorecard_text=page.locator('body').inner_text()
@@ -34,7 +36,7 @@ def main():
    scripts=page.evaluate("""() => [...document.querySelectorAll('script[type="application/ld+json"]')].map(x=>{try{return JSON.parse(x.textContent)}catch(e){return null}}).filter(Boolean)""") if s==200 else []
    duck_names=page.evaluate('''() => {const t=document.querySelector('table');return t?[...t.querySelectorAll('tr')].slice(1).map(tr=>{const c=[...tr.querySelectorAll('th,td')];return c.length>3 && !(c[2].innerText||'').trim() && c[2].querySelector('svg') && /^\\d+$/.test((c[3].innerText||'').trim())?(c[0].innerText||'').trim():null}).filter(Boolean):[]}''') if s==200 else []
   finally:browser.close()
- report={'version':'5.19.2','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
+ report={'version':'5.19.3','http_status':{'ball_by_ball':b,'scorecard':s},'status':'ACCESS_FAILED' if b!=200 or s!=200 else 'REVIEW_REQUIRED','match_accepted':False}
  if report['status']!='ACCESS_FAILED':
   bowling=bowling_compare(sections,tables);batting=batting_compare(sections,tables,{key(n) for n in duck_names})
   bowling_ok=bool(bowling['comparisons']) and all(all(v==0 for v in x['differences'].values()) and x['unknown']==0 for x in bowling['comparisons'])
@@ -73,6 +75,7 @@ def main():
   report['v519_match_structure']=detect_match_structure(scorecard_text)
   report['v5191_source_mapping']=inspect_mapping(scorecard_elements)
   report['v5192_parent_structure']=summarise_parents(parent_evidence)
+  report['v5193_tab_mapping']=analyse_tabs(tab_evidence)
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()

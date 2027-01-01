@@ -1,1 +1,1 @@
-V5.19.2 integration overlay: replace integrated_v58.py and add parent_probe_v5192.py, test_v5192.py. Keep existing support modules. This records privacy-safe parent structure; identity and acceptance remain fail-closed.
+V5.19.3 integration overlay. Upload Python files to root; retain existing support modules; install workflow. This reports tab/panel association candidates, not verified innings identities. No grading import.
