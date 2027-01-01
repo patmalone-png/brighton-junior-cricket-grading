@@ -34,6 +34,7 @@ from consolidated_numeric import reconcile as reconcile_all
 from player_identity_v58 import assess as assess_player_identity
 from performance_attribution_v58 import audit as audit_performance_attribution
 from individual_statistics_v58 import verify as match_performance
+from fielding_attribution_v58 import audit as audit_fielding
 from scorecard_duck_extractor_v58 import extract as extract_duck_tables
 from batting_uuid_trace_v58 import trace as trace_batting_uuid
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
@@ -145,6 +146,7 @@ def main():
   report['consolidated_numerical']=reconcile_all(numeric_samples)
   report['batting_uuid_trace']={'innings':[trace_batting_uuid(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples]}
   report['player_performance_matching']={'innings':[match_performance(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
+  report['fielding_attribution']={'innings':[audit_fielding(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['performance_attribution']={'innings':[audit_performance_attribution(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
