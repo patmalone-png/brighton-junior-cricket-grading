@@ -32,6 +32,7 @@ from per_innings_reconcile import reconcile as reconcile_each
 from ball_tab_capture import summarise as capture_ball_tabs
 from consolidated_numeric import reconcile as reconcile_all
 from player_identity_v58 import assess as assess_player_identity
+from performance_attribution_v58 import audit as audit_performance_attribution
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -139,6 +140,7 @@ def main():
    idx=item['index']
    item['tables']=per_innings_samples[idx]['tables'] if idx<len(per_innings_samples) else []
   report['consolidated_numerical']=reconcile_all(numeric_samples)
+  report['performance_attribution']={'innings':[audit_performance_attribution(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
