@@ -1,1 +1,1 @@
-V5.20.4 acceptance-gate integration overlay. Eight gates included; live extraction of all innings, fielding and player UUID mapping is not implemented. Existing scoring retained. No grading import until PASS.
+Read-only full-match extraction structure test. This collects score container ancestors, nearby tables and player-link counts; it does not yet extract or reconcile all occurrences. Keep previous support modules and do not import into grading.
