@@ -23,6 +23,7 @@ from match_capture_v520 import summarise as summarise_match
 from occurrences_v5201 import parse as parse_occurrences
 from score_elements_v5202 import summarise as summarise_score_elements
 from score_context_v5203 import inspect as inspect_score_context
+from match_acceptance_v5204 import evaluate as evaluate_match
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)
@@ -93,6 +94,7 @@ def main():
   report['v5201_occurrences']=parse_occurrences(match_labels)
   report['v5202_score_elements']=summarise_score_elements(score_elements)
   report['v5203_score_context']=inspect_score_context(score_context)
+  report['v5204_match_acceptance']=evaluate_match({},[])
  report['privacy']='No player names or raw delivery text exported.'  
  (out/'v58_report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 if __name__=='__main__':main()

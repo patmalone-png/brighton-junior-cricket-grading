@@ -1,1 +1,1 @@
-V5.20.3 score-context diagnostic overlay. Retain existing support modules. This does not yet reconcile four innings or identify teams; no grading import.
+V5.20.4 acceptance-gate integration overlay. Eight gates included; live extraction of all innings, fielding and player UUID mapping is not implemented. Existing scoring retained. No grading import until PASS.
