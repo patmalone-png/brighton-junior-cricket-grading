@@ -1,5 +1,6 @@
 """Fail-closed per-player statistical verifier, independent of row ordering."""
 from genuine_match_v58 import match
+from duck_verifier_v58 import published_runs
 
 def verify(rows, sections, match_id, innings, calculated=None):
     evidence=match(rows,sections,match_id,innings)
@@ -28,7 +29,7 @@ def verify(rows, sections, match_id, innings, calculated=None):
         if not rec:continue
         if role=='batter':
             calc={'runs':rec['calculated_runs'],'balls':rec['calculated_balls']}
-            pub={'runs':rec['published_runs'],'balls':rec['published_balls']}
+            pub={'runs':published_runs(rec['published_runs'],group[entry['row']].get('cells') or []),'balls':rec['published_balls']}
         else:
             c=rec['calculated']; p=rec['published']
             calc={'overs':c['overs'],'runs':c['runs_conceded'],'wickets':c['wickets'],'wides':c['wides'],'no_balls':c['no_balls']}
@@ -40,10 +41,20 @@ def verify(rows, sections, match_id, innings, calculated=None):
         observed=calculated.get(key)
         # Require explicitly named, UUID-linked, per-player computed AND published fields.
         required=('runs','balls') if role=='batter' else ('overs','runs','wickets','wides','no_balls') if role=='bowler' else ()
+        if role=='bowler' and isinstance(observed,dict):
+            def balls(v):
+                try:
+                    a=str(v).split('.'); return int(a[0])*6+(int(a[1]) if len(a)>1 else 0)
+                except (ValueError,TypeError): return None
+            c=observed.get('calculated',{}); pub=observed.get('published',{})
+            if balls(c.get('overs')) is not None and balls(pub.get('overs')) is not None:
+                c['overs']=balls(c['overs']); pub['overs']=balls(pub['overs'])
         valid=(entry['name_uuid_match']=='UNIQUE' and bool(required) and isinstance(observed,dict)
                and all(k in observed.get('calculated',{}) and k in observed.get('published',{})
                        and str(observed['calculated'][k])==str(observed['published'][k]) for k in required))
         entry['statistics_verified']=bool(valid)
+        if role=='batter' and entry['name_uuid_match']=='UNIQUE' and not valid:
+            entry['diagnostic']={'reason':'missing_or_mismatched_individual_values','calculated':observed.get('calculated') if isinstance(observed,dict) else None,'published':observed.get('published') if isinstance(observed,dict) else None}
         entry['season_aggregation_eligible']=bool(valid)
     evidence['fully_verified']=sum(x['statistics_verified'] for x in evidence['rows_detail'])
     evidence['attribution_verified']=False if not evidence['rows_detail'] else all(x['statistics_verified'] for x in evidence['rows_detail'] if x['role'] in ('batter','bowler') and x['name_uuid_match']=='UNIQUE') and evidence['fully_verified']>0
