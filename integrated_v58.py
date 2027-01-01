@@ -33,7 +33,7 @@ from ball_tab_capture import summarise as capture_ball_tabs
 from consolidated_numeric import reconcile as reconcile_all
 from player_identity_v58 import assess as assess_player_identity
 from performance_attribution_v58 import audit as audit_performance_attribution
-from genuine_match_v58 import match as match_performance
+from individual_statistics_v58 import verify as match_performance
 URL='https://play.cricket.com.au/match/8f0cebd1-bf76-4e66-84a6-16253dc4d68a/mckinnon-u12-1-brighton-u12-2-u12-b-north'
 def main():
  out=Path('output');out.mkdir(exist_ok=True)

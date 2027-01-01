@@ -54,5 +54,5 @@ def compare(sections,tables):
      parts=raw.split('.');n=int(parts[0])*6+(int(parts[1]) if len(parts)>1 else 0);differences[field]=g['credited']-n
     else:differences[field]=calc[field]-int(raw)
    except (ValueError,TypeError,IndexError,AttributeError):differences[field]=None
-  comparisons.append({'identity_match':'PROVISIONAL' if row else 'AMBIGUOUS','calculated':calc,'published':published,'differences':differences,'attempts':g['attempts'],'genuine_legal':g['legal'],'credited':g['credited'],'byes':g['byes'],'leg_byes':g['leg_byes'],'unknown':g['unknown']})
+  comparisons.append({'player_key':list(k) if k else None,'identity_match':'PROVISIONAL' if row else 'AMBIGUOUS','calculated':calc,'published':published,'differences':differences,'attempts':g['attempts'],'genuine_legal':g['legal'],'credited':g['credited'],'byes':g['byes'],'leg_byes':g['leg_byes'],'unknown':g['unknown']})
  return {'bowlers':len(groups),'comparisons':comparisons,'fully_verified':False,'match_accepted':False}
