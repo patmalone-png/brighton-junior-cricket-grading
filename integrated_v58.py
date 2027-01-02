@@ -39,6 +39,7 @@ from verification_gate_v58 import assess as assess_verification_gate
 from match_result_v58 import verify as verify_match_result
 from match_team_association_v58 import associate as associate_teams
 from stage2_integration_v58 import apply as apply_stage2
+from scoring_error_exception_v58 import apply as apply_scoring_exception
 from match_result_capture_v58 import capture as capture_match_result
 from scorecard_duck_extractor_v58 import extract as extract_duck_tables
 from batting_uuid_trace_v58 import trace as trace_batting_uuid
@@ -159,6 +160,7 @@ def main():
   report['team_innings_association']=associate_teams([x['score'] for x in switch_samples])
   report=apply_stage2(report,[x['score'] for x in switch_samples], 'McKinnon U12 1' if any('McKinnon U12 1 won' in t for t in published_result_candidates) else '')
   report['match_result_verification']=verify_match_result(published_result_candidates[0] if len(set(published_result_candidates))==1 else '',report.get('per_innings_reconciliation',{}).get('innings',[]))
+  report=apply_scoring_exception(report,match_id(URL))
   report['performance_attribution']={'innings':[audit_performance_attribution(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
