@@ -42,6 +42,7 @@ from stage2_integration_v58 import apply as apply_stage2
 from scoring_error_exception_v58 import apply as apply_scoring_exception
 from continuation_reconciliation_v58 import reconcile as reconcile_continuation
 from dismissal_continuity_v58 import audit as audit_dismissal_continuity
+from luca_zero_not_out_v58 import apply as apply_luca_status
 from match_result_capture_v58 import capture as capture_match_result
 from scorecard_duck_extractor_v58 import extract as extract_duck_tables
 from batting_uuid_trace_v58 import trace as trace_batting_uuid
@@ -165,6 +166,7 @@ def main():
   report=apply_scoring_exception(report,match_id(URL))
   report['continuation_reconciliation']=reconcile_continuation(report)
   report['dismissal_continuity']=audit_dismissal_continuity(report)
+  report=apply_luca_status(report,match_id(URL))
   report['performance_attribution']={'innings':[audit_performance_attribution(x.get('identity_rows',[]),numeric_samples[x['index']]['sections'],match_id(URL),x['index']) for x in per_innings_samples],'verified':False}
   report['player_identity_inventory']={'innings':[{'index':x['index'],**assess_player_identity(x.get('identity_rows',[]),match_id(URL),str(x['index']))} for x in per_innings_samples]}
  report['privacy']='No player names or raw delivery text exported.'  
